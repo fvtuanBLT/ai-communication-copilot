@@ -18,12 +18,12 @@ What leaves the computer: the question, the recent transcript and the matching e
 
 ## What has been tested where
 
-| | Windows 11 | macOS (Apple silicon) |
+| | Windows | macOS (Apple silicon) |
 |---|---|---|
-| Unit tests and type check | Yes | Not yet |
-| Installer builds, packaged app opens and is usable | Yes | Not yet |
-| Speech recognition process | Yes | Not yet |
-| Capturing system audio, end to end | Yes, on a real laptop | **No. I do not own a Mac** |
+| Unit tests and type check | Yes | Yes, GitHub-hosted Mac |
+| Installer builds, packaged app opens and is usable | Yes | Yes, GitHub-hosted Mac |
+| Speech recognition process, spoken question to text | Yes | Yes, GitHub-hosted Mac |
+| Capturing system audio, end to end | Yes, on a real Windows 11 laptop | **No. I do not own a Mac** |
 | Auto-update from GitHub Releases | Not yet | Off. It needs an Apple Developer ID |
 
 Electron documents system-audio loopback for macOS 14.2 and later, and the permission text and failure handling are in place. Until someone runs it on a real Mac, treat that build as experimental.
