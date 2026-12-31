@@ -35,6 +35,9 @@ interface Bridge {
   sttStart: Call<[], SttStatus>
   sttStop: Call<[], SttStatus>
   usage: Call<[], Usage>
+  updateReady: Call<[], string | null>
+  updateInstall: Call<[], boolean>
+  platform: string
   sttFeed: (pcm: ArrayBuffer) => void
   pathForFile: (file: File) => string
   on: (channel: string, fn: (payload: never) => void) => () => void
@@ -47,6 +50,14 @@ declare global {
 }
 
 export const api = window.copilot
+
+/** Shortcut labels as they are printed on this machine's keyboard. */
+const mac = window.copilot.platform === 'darwin'
+export const KEYS = {
+  stop: mac ? '⌘⇧K' : 'Ctrl+Shift+K',
+  compact: mac ? '⌘⌥C' : 'Ctrl+Alt+C',
+  send: mac ? '⌘Enter' : 'Ctrl+Enter'
+}
 
 /** Unwraps Res<T>, turning the error branch into a throw the UI can catch once. */
 export async function must<T>(p: Promise<Res<T>>): Promise<T> {

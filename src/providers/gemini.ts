@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n.ts'
 import { GoogleGenAI } from '@google/genai'
 import type { GenerateRequest, LlmProvider } from './llm.ts'
 import { LlmError } from './llm.ts'
@@ -27,12 +28,12 @@ export function classify(e: unknown): { kind: ErrKind; message: string; retryabl
   const status = statusOf(e)
 
   if (e instanceof DOMException && e.name === 'TimeoutError')
-    return { kind: 'timeout', message: 'Gemini không phản hồi trong 30 giây.', retryable: false }
+    return { kind: 'timeout', message: t('Gemini did not respond within 30 seconds.'), retryable: false }
   if (e instanceof DOMException && e.name === 'AbortError')
-    return { kind: 'timeout', message: 'Yêu cầu đã bị hủy.', retryable: false }
+    return { kind: 'timeout', message: t('Request cancelled.'), retryable: false }
 
   if (status === 401 || status === 403 || /API[_ ]?key|UNAUTHENTICATED|PERMISSION_DENIED/i.test(raw))
-    return { kind: 'auth', message: 'API key không hợp lệ hoặc không có quyền.', retryable: false }
+    return { kind: 'auth', message: t('The API key is invalid or has no permission.'), retryable: false }
 
   if (status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(raw)) {
     // Per-day exhaustion will not clear by retrying; per-minute throttling will.
@@ -40,14 +41,16 @@ export function classify(e: unknown): { kind: ErrKind; message: string; retryabl
     return {
       kind: 'quota',
       message: daily
-        ? 'Hết hạn mức Gemini miễn phí trong ngày. Hạn mức đặt lại lúc nửa đêm giờ Thái Bình Dương (khoảng 14:00–15:00 giờ Việt Nam). Transcript và tài liệu được giữ nguyên; trong lúc chờ vẫn nghe và ghi chữ bình thường, chỉ không sinh được câu trả lời.'
-        : 'Đang bị giới hạn tốc độ. Chờ khoảng một phút rồi hỏi lại.',
+        ? t(
+            'Today’s free Gemini quota is used up. It resets at midnight Pacific Time. Listening and transcription keep working; only new answers have to wait.'
+          )
+        : t('Rate limited. Wait about a minute and ask again.'),
       retryable: !daily
     }
   }
 
   if (status === 404 || /not found|NOT_FOUND/i.test(raw))
-    return { kind: 'config', message: `Model không dùng được: ${raw}`, retryable: false }
+    return { kind: 'config', message: t('This model cannot be used: {raw}', { raw }), retryable: false }
 
   // 503 is Google's "model is overloaded", not a fault on this side. It is the
   // most common transient failure on the free tier and it clears on its own.
@@ -55,18 +58,20 @@ export function classify(e: unknown): { kind: ErrKind; message: string; retryabl
     return {
       kind: 'network',
       message:
-        'Model đang quá tải phía Google (503). Đã tự thử lại vài lần không được — bấm Hỏi lại sau vài giây, hoặc đổi sang model khác trong Settings.',
+        t(
+          'The model is overloaded on Google’s side (503). Retries did not help. Ask again in a few seconds, or pick another model in Settings.'
+        ),
       retryable: true
     }
 
   if (status >= 500)
-    return { kind: 'network', message: `Lỗi phía Gemini (${status}).`, retryable: true }
+    return { kind: 'network', message: t('Gemini server error ({status}).', { status }), retryable: true }
 
   // "Incomplete JSON segment at the end" is the SDK finding the HTTP stream
   // cut mid-message — seen live on 2026-11-17. A dropped connection, not a bad
   // answer, so it is retried and may hand over to the fallback.
   if (/fetch failed|ENOTFOUND|ECONNRESET|ETIMEDOUT|network|Incomplete JSON segment|terminated/i.test(raw))
-    return { kind: 'network', message: 'Không kết nối được tới Gemini. Kiểm tra mạng.', retryable: true }
+    return { kind: 'network', message: t('Cannot reach Gemini. Check the network.'), retryable: true }
 
   return { kind: 'internal', message: raw, retryable: false }
 }
@@ -157,7 +162,7 @@ export class GeminiProvider implements LlmProvider {
             config
           })
           const text = res.text
-          if (!text) throw new Error('Gemini trả về phản hồi rỗng.')
+          if (!text) throw new Error(t('Gemini returned an empty response.'))
           return text
         }
 
@@ -175,11 +180,11 @@ export class GeminiProvider implements LlmProvider {
           full += piece
           onDelta(piece)
         }
-        if (!full) throw new Error('Gemini trả về phản hồi rỗng.')
+        if (!full) throw new Error(t('Gemini returned an empty response.'))
         return full
       } catch (e) {
         // A cancel from the caller is intent, not failure — never retry it.
-        if (req.signal?.aborted) throw new LlmError({ kind: 'timeout', message: 'Yêu cầu đã bị hủy.' })
+        if (req.signal?.aborted) throw new LlmError({ kind: 'timeout', message: t('Request cancelled.') })
         // The SDK reports its own timeout as a plain AbortError, which used to
         // read as "cancelled" and was never surfaced as a timeout. Not retried:
         // four 30s waits mid-call is two minutes of nothing. The caller's
@@ -189,8 +194,8 @@ export class GeminiProvider implements LlmProvider {
             ? {
                 kind: 'timeout' as const,
                 message: total.aborted
-                  ? 'Gemini không phản hồi trong 30 giây.'
-                  : `Gemini không gửi gì trong ${STALL_MS / 1000} giây — model đang treo.`,
+                  ? t('Gemini did not respond within 30 seconds.')
+                  : t('Gemini sent nothing for {s} seconds. The model is stalled.', { s: STALL_MS / 1000 }),
                 retryable: false
               }
             : classify(e)
@@ -201,6 +206,6 @@ export class GeminiProvider implements LlmProvider {
         clearTimeout(timer)
       }
     }
-    throw new LlmError(last ?? { kind: 'internal', message: 'Lỗi không xác định.' })
+    throw new LlmError(last ?? { kind: 'internal', message: t('Unknown error.') })
   }
 }

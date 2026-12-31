@@ -16,6 +16,7 @@ const pushChannels = new Set<string>(Object.values(PUSH))
 
 contextBridge.exposeInMainWorld('copilot', {
   ...api,
+  platform: process.platform,
 
   /**
    * Audio frames, ~10 per second per capture. `send`, not `invoke`: a reply

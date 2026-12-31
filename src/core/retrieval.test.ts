@@ -141,7 +141,7 @@ test('renaming or recategorising a document keeps it searchable', () => {
   const hit = search(db, 'chính sách hoàn tiền')
   assert.equal(hit[0]?.docName, 'Hoàn tiền')
   assert.equal(hit[0]?.category, 'pricing-terms')
-  assert.throws(() => updateDocument(db, id, { name: '   ' }), /không được để trống/)
+  assert.throws(() => updateDocument(db, id, { name: '   ' }), /cannot be empty/)
 })
 
 test('the call counter survives across reads and resets per day', () => {

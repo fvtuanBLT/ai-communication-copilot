@@ -10,7 +10,7 @@ Protocol out:
   {"type":"final",   "text": "...", "t0": 12.4, "t1": 15.1}
   {"type":"speech",  "active": true|false}
   {"type":"level",   "rms": 0.021, "noise": 0.004, "open": 0.016}
-  {"type":"error",   "message": "..."}
+  {"type":"error",   "code": "load"|"transcribe", "message": "..."}
 """
 
 import json
@@ -92,7 +92,7 @@ def main():
             cpu_threads=max(1, (os.cpu_count() or 2)),
         )
     except Exception as e:                                  # noqa: BLE001
-        emit({"type": "error", "message": f"Không tải được model '{model_size}': {e}"})
+        emit({"type": "error", "code": "load", "message": f"{model_size}: {e}"})
         return 1
 
     emit({"type": "ready", "model": model_size, "device": "cpu"})
@@ -186,7 +186,7 @@ def main():
                     if text and not is_hallucination(text):
                         emit({"type": "final", "text": text, "t0": round(t0, 2), "t1": round(t1, 2)})
                 except Exception as e:                      # noqa: BLE001
-                    emit({"type": "error", "message": f"Lỗi nhận dạng: {e}"})
+                    emit({"type": "error", "code": "transcribe", "message": str(e)})
 
     return 0
 

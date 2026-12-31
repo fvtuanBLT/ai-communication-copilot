@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ANSWER_SHAPES, IDLE_CAPTURE, MAX_QA_ENTRIES, PUSH, SHAPE_LABELS } from '../../shared/types.ts'
 import type { AnswerShape, AskContext, CaptureState, QaEntry, Settings, Turn } from '../../shared/types.ts'
-import { api, must } from './api.ts'
+import { setLang, t } from '../../shared/i18n.ts'
+import { KEYS, api, must } from './api.ts'
 import Settings_ from './Settings.tsx'
 import CapturePanel, { ConsentGate } from './Capture.tsx'
 import Answer from './Answer.tsx'
@@ -44,6 +45,10 @@ export default function App(): React.JSX.Element {
   const [elapsed, setElapsed] = useState('')
   const [usage, setUsage] = useState(0)
   const [compact, setCompact] = useState(false)
+  const [update, setUpdate] = useState<string | null>(null)
+
+  // Before anything below renders, so the whole tree is in one language.
+  setLang(settings?.uiLanguage ?? (navigator.language.startsWith('vi') ? 'vi' : 'en'))
 
   const refreshUsage = useCallback(() => {
     // Free tier is a daily allowance; the count is the difference between
@@ -77,6 +82,15 @@ export default function App(): React.JSX.Element {
   useEffect(() => api.on(PUSH.compact, ((on: boolean) => setCompact(on)) as never), [])
 
   useEffect(() => {
+    void must(api.updateReady()).then(setUpdate).catch(() => {})
+    return api.on(PUSH.updateReady, ((v: string) => setUpdate(v)) as never)
+  }, [])
+
+  useEffect(() => {
+    if (settings) document.documentElement.lang = settings.uiLanguage
+  }, [settings])
+
+  useEffect(() => {
     void must(api.settingsGet()).then(setSettings).catch(() => {})
     refreshUsage()
   }, [refreshUsage])
@@ -98,7 +112,7 @@ export default function App(): React.JSX.Element {
     if (!q) return
 
     // A newer question deliberately aborts the one in flight. Only the latest
-    // call may touch the UI, or the superseded request's "Yêu cầu đã bị hủy"
+    // call may touch the UI, or the superseded request's "Request cancelled"
     // lands on top of the answer the newer one just produced.
     const seq = ++askSeq.current
     const id = ++entryId.current
@@ -157,7 +171,7 @@ export default function App(): React.JSX.Element {
             never have to hunt for whether this thing is listening. */}
         <span className={`rec ${capture.running ? 'live' : ''}`}>
           <span className={`dot ${capture.running ? 'live' : ''}`} />
-          {capture.running ? `Đang nghe ${elapsed}` : 'Không thu âm'}
+          {capture.running ? t('Listening {time}', { time: elapsed }) : t('Not listening')}
         </span>
 
         <strong className="brand">AI Communication Copilot</strong>
@@ -168,16 +182,16 @@ export default function App(): React.JSX.Element {
           onChange={(e) =>
             void must(api.settingsSet({ mode: e.target.value })).then(setSettings)
           }
-          title="Chế độ giao tiếp"
+          title={t('Conversation mode')}
         >
           {MODES.map((m) => (
             <option key={m.id} value={m.id}>
-              {m.label}
+              {t(m.label)}
             </option>
           ))}
         </select>
 
-        <div className="seg full-only" role="radiogroup" aria-label="Kiểu trả lời">
+        <div className="seg full-only" role="radiogroup" aria-label={t('Answer style')}>
           {ANSWER_SHAPES.map((s) => (
             <button
               key={s}
@@ -186,25 +200,38 @@ export default function App(): React.JSX.Element {
               className={(settings?.answerShape ?? 'natural') === s ? 'on' : ''}
               onClick={() => setShape(s)}
             >
-              {SHAPE_LABELS[s]}
+              {t(SHAPE_LABELS[s])}
             </button>
           ))}
         </div>
 
         <span className="spacer" />
-        <span className="muted small full-only" title="Model đang dùng">
-          {settings?.model || 'chưa chọn model'}
+        <span className="muted small full-only" title={t('Model in use')}>
+          {settings?.model || t('no model selected')}
         </span>
         <button
           onClick={toggleCompact}
-          title="Cửa sổ nhỏ nổi trên cuộc gọi (Ctrl+Alt+C)"
+          title={t('Small window floating above the call ({key})', { key: KEYS.compact })}
         >
-          {compact ? 'Mở rộng' : 'Thu gọn'}
+          {compact ? t('Expand') : t('Compact')}
         </button>
         <button className="full-only" onClick={() => setShowSettings(true)}>
-          Settings
+          {t('Settings')}
         </button>
       </header>
+
+      {update && !compact && (
+        <div className="banner info update">
+          <span>{t('Version {version} is ready.', { version: update })}</span>
+          <button
+            disabled={capture.running}
+            title={capture.running ? t('Stop listening before updating') : undefined}
+            onClick={() => void must(api.updateInstall()).catch(() => {})}
+          >
+            {t('Restart to update')}
+          </button>
+        </div>
+      )}
 
       <main>
         <KnowledgeBase />
@@ -233,7 +260,7 @@ export default function App(): React.JSX.Element {
           <div className="ask">
             <textarea
               rows={3}
-              placeholder="Họ vừa hỏi gì? (Ctrl+Enter để gửi)"
+              placeholder={t('What did they just ask? ({key} to send)', { key: KEYS.send })}
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               onKeyDown={(e) => {
@@ -241,16 +268,16 @@ export default function App(): React.JSX.Element {
               }}
             />
             <button className="primary" onClick={() => void run()} disabled={busy}>
-              {busy ? 'Đang nghĩ…' : 'Hỏi'}
+              {busy ? t('Thinking…') : t('Ask')}
             </button>
           </div>
 
           {entries.length > 0 && (
             <div className="qa-head-row">
-              <h2>Câu trả lời</h2>
-              <span className="muted small">{usage} lượt gọi API hôm nay</span>
+              <h2>{t('Answers')}</h2>
+              <span className="muted small">{t('{n} API calls today', { n: usage })}</span>
               <button className="mini" onClick={() => setEntries([])}>
-                Xóa hết
+                {t('Clear all')}
               </button>
             </div>
           )}
@@ -262,7 +289,7 @@ export default function App(): React.JSX.Element {
               <Answer key={e.id} entry={e} onUsage={refreshUsage} />
             ))}
             {compact && !entries.length && (
-              <p className="muted small empty">Gợi ý sẽ hiện ở đây khi có người đặt câu hỏi.</p>
+              <p className="muted small empty">{t('Suggestions appear here when someone asks a question.')}</p>
             )}
           </div>
         </section>

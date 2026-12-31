@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n.ts'
 import { readFile } from 'node:fs/promises'
 import { basename, extname } from 'node:path'
 import type { Db } from './db.ts'
@@ -80,7 +81,7 @@ async function store(
   try {
     const text = await produce()
     const chunks = chunkText(text)
-    if (!chunks.length) throw new Error('Không trích xuất được nội dung nào từ tài liệu này.')
+    if (!chunks.length) throw new Error(t('No text could be extracted from this document.'))
     insertChunks(db, id, chunks)
     finishDocument(db, id, { text })
   } catch (e) {

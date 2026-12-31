@@ -2,6 +2,7 @@ import { BrowserWindow, app, session, shell } from 'electron'
 import { join } from 'node:path'
 import { openDb } from './db.ts'
 import { registerIpc } from './ipc.ts'
+import { startUpdater } from './updater.ts'
 import { registerAudio, registerStopHotkey, unregisterStopHotkey } from './audio.ts'
 import { registerCompactHotkey, unregisterCompactHotkey } from './compact.ts'
 
@@ -15,7 +16,7 @@ function createWindow(): void {
     backgroundColor: '#11131a',
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
-      sandbox: false,
+      sandbox: true,
       contextIsolation: true,
       nodeIntegration: false
     }
@@ -25,7 +26,7 @@ function createWindow(): void {
 
   // Nothing in this app should navigate away or spawn a second window.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url)
+    if (url.startsWith('https://')) void shell.openExternal(url)
     return { action: 'deny' }
   })
 
@@ -39,16 +40,34 @@ function createWindow(): void {
 // time the app is installed properly.
 app.setName('ai-communication-copilot')
 
-app.whenReady().then(() => {
+// Automated checks run against a throwaway profile, never the user's documents.
+if (process.env.COPILOT_USER_DATA) app.setPath('userData', process.env.COPILOT_USER_DATA)
+
+// Two copies would fight over the same database and audio device, and the
+// second one used to die without a word. Now it hands over to the first.
+if (!app.requestSingleInstanceLock()) app.quit()
+else {
+  app.on('second-instance', () => {
+    const win = BrowserWindow.getAllWindows()[0]
+    if (!win) return
+    if (win.isMinimized()) win.restore()
+    win.show()
+    win.focus()
+  })
+  void app.whenReady().then(start)
+}
+
+function start(): void {
   registerIpc(openDb(join(app.getPath('userData'), 'kb.db')))
   registerAudio(session.defaultSession)
   if (!registerStopHotkey()) console.warn('Stop hotkey already taken by another app')
   if (!registerCompactHotkey()) console.warn('Compact hotkey already taken by another app')
   createWindow()
+  startUpdater(() => BrowserWindow.getAllWindows()[0]?.webContents)
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })
-})
+}
 
 app.on('will-quit', () => {
   unregisterStopHotkey()

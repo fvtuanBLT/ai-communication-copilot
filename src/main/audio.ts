@@ -4,7 +4,8 @@ import { PUSH } from '../shared/types.ts'
 export const STOP_HOTKEY = 'CommandOrControl+Shift+K'
 
 /**
- * Windows system audio, verified on Electron 44.8.0: the handler can grant
+ * System audio, verified on Windows with Electron 44.8.0 (macOS 14.2+ is
+ * documented by Electron, not yet verified on a real Mac): the handler can grant
  * `{ audio: 'loopback' }` on its own. No desktopCapturer call, no screen
  * enumeration, no video track — the renderer asks for `video: false` and gets
  * a 48 kHz "System audio" track with deviceId "loopback".

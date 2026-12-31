@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n.ts'
 import { DatabaseSync } from 'node:sqlite'
 
 // Every statement in this app lives in this file. node:sqlite is still flagged
@@ -124,7 +125,7 @@ export function updateDocument(
   patch: { name?: string; category?: string }
 ): void {
   const name = patch.name?.trim()
-  if (patch.name !== undefined && !name) throw new Error('Tên tài liệu không được để trống.')
+  if (patch.name !== undefined && !name) throw new Error(t('The document name cannot be empty.'))
   db.prepare(
     `UPDATE documents
         SET name = COALESCE(?, name),

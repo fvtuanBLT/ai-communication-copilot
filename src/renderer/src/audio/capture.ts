@@ -1,3 +1,4 @@
+import { t } from '../../../shared/i18n.ts'
 import type { AudioDevice, AudioSourceKind, CaptureState, SourceState } from '../../../shared/types.ts'
 
 export interface CaptureRequest {
@@ -58,11 +59,28 @@ const SYSTEM_AUDIO: MediaTrackConstraints = {
 const micAudio = (deviceId: string): MediaTrackConstraints =>
   deviceId ? { deviceId: { exact: deviceId } } : {}
 
+/**
+ * Without the system-audio permission macOS still hands over a track, already
+ * `ended`, and reports no error anywhere. Unchecked, the app would say it is
+ * listening while hearing nothing.
+ */
+export function assertLive(
+  track: Pick<MediaStreamTrack, 'readyState'> | undefined
+): asserts track {
+  if (!track) throw new Error(t('the source returned no audio track'))
+  if (track.readyState === 'ended')
+    throw new Error(
+      t(
+        'no audio is coming through. On macOS, allow this app under System Settings → Privacy & Security → Screen & System Audio Recording, then reopen it'
+      )
+    )
+}
+
 export async function listMicrophones(): Promise<AudioDevice[]> {
   const all = await navigator.mediaDevices.enumerateDevices()
   return all
     .filter((d) => d.kind === 'audioinput')
-    .map((d) => ({ id: d.deviceId, label: d.label || 'Thiết bị không tên' }))
+    .map((d) => ({ id: d.deviceId, label: d.label || t('Unnamed device') }))
 }
 
 /** 0..1 RMS mapped onto a meter. Linear RMS looks dead for speech, which sits
@@ -137,7 +155,7 @@ export class Capture {
 
   async start(req: CaptureRequest): Promise<void> {
     await this.stop()
-    if (!req.system && !req.mic) throw new Error('Chưa chọn nguồn âm thanh nào.')
+    if (!req.system && !req.mic) throw new Error(t('No audio source selected.'))
 
     const ctx = new AudioContext({ sampleRate: STT_RATE })
     this.ctx = ctx
@@ -156,7 +174,7 @@ export class Capture {
           )
         )
       } catch (e) {
-        failures.push(`Âm thanh hệ thống: ${describe(e)}`)
+        failures.push(`${t('System audio')}: ${describe(e)}`)
       }
     }
 
@@ -176,7 +194,7 @@ export class Capture {
 
     if (!opened.length) {
       await this.stop()
-      throw new Error(failures.join(' · ') || 'Không mở được nguồn âm thanh nào.')
+      throw new Error(failures.join(' · ') || t('Could not open any audio source.'))
     }
 
     this.live = opened
@@ -197,7 +215,7 @@ export class Capture {
 
   private attach(ctx: AudioContext, kind: AudioSourceKind, stream: MediaStream): Live {
     const track = stream.getAudioTracks()[0]
-    if (!track) throw new Error('nguồn không trả về track âm thanh nào')
+    assertLive(track)
 
     const analyser = ctx.createAnalyser()
     analyser.fftSize = 1024
@@ -208,7 +226,7 @@ export class Capture {
 
     const entry: Live = {
       kind,
-      label: track.label || (kind === 'system' ? 'Âm thanh hệ thống' : 'Microphone'),
+      label: kind === 'system' ? t('System audio') : track.label || t('Microphone'),
       stream,
       analyser,
       buf: new Float32Array(new ArrayBuffer(analyser.fftSize * 4)),
@@ -220,7 +238,7 @@ export class Capture {
     // silently. Without this the meter just freezes and looks like it is
     // still listening.
     track.addEventListener('ended', () => {
-      entry.error = 'Thiết bị đã ngắt kết nối.'
+      entry.error = t('Device disconnected.')
       entry.level = 0
       this.emit(null)
     })
@@ -287,8 +305,8 @@ export class Capture {
 
 function describe(e: unknown): string {
   if (!(e instanceof Error)) return String(e)
-  if (e.name === 'NotAllowedError') return 'bị từ chối quyền truy cập'
-  if (e.name === 'NotFoundError') return 'không tìm thấy thiết bị'
-  if (e.name === 'NotReadableError') return 'thiết bị đang bị ứng dụng khác chiếm'
+  if (e.name === 'NotAllowedError') return t('permission denied')
+  if (e.name === 'NotFoundError') return t('device not found')
+  if (e.name === 'NotReadableError') return t('device is in use by another app')
   return e.message
 }

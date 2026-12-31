@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n.ts'
 import type { Db } from '../main/db.ts'
 import type { LlmProvider } from '../providers/llm.ts'
 import { LlmError } from '../providers/llm.ts'
@@ -116,9 +117,9 @@ export async function ask(
   let firstTokenAt: number | null = null
 
   const q = question.trim()
-  if (!q) throw new LlmError({ kind: 'config', message: 'Chưa nhập câu hỏi.' })
+  if (!q) throw new LlmError({ kind: 'config', message: t('No question entered.') })
   if (!settings.model)
-    throw new LlmError({ kind: 'config', message: 'Chưa chọn model trong Settings.' })
+    throw new LlmError({ kind: 'config', message: t('No model selected in Settings.') })
 
   // An empty result is not a dead end. The model still answers from general
   // knowledge — flagged — and only reports `missing` when the question actually
@@ -172,7 +173,7 @@ export async function ask(
   try {
     raw = JSON.parse(text) as Raw
   } catch {
-    throw new LlmError({ kind: 'internal', message: 'Gemini trả về JSON không hợp lệ.' })
+    throw new LlmError({ kind: 'internal', message: t('Gemini returned invalid JSON.') })
   }
 
   const known = new Set(sources.map((s) => s.id))
@@ -217,8 +218,8 @@ export async function rewrite(
   signal?: AbortSignal
 ): Promise<string> {
   const original = text.trim()
-  if (!original) throw new LlmError({ kind: 'config', message: 'Không có gì để viết lại.' })
-  if (!models[0]) throw new LlmError({ kind: 'config', message: 'Chưa chọn model trong Settings.' })
+  if (!original) throw new LlmError({ kind: 'config', message: t('Nothing to rewrite.') })
+  if (!models[0]) throw new LlmError({ kind: 'config', message: t('No model selected in Settings.') })
 
   const { value: raw } = await withFallback(models, signal, (model, retries) =>
     llm.generate({
@@ -235,16 +236,18 @@ export async function rewrite(
   try {
     out = str((JSON.parse(raw) as { text?: unknown }).text)
   } catch {
-    throw new LlmError({ kind: 'internal', message: 'Gemini trả về JSON không hợp lệ.' })
+    throw new LlmError({ kind: 'internal', message: t('Gemini returned invalid JSON.') })
   }
-  if (!out) throw new LlmError({ kind: 'internal', message: 'Bản viết lại bị trống.' })
+  if (!out) throw new LlmError({ kind: 'internal', message: t('The rewrite came back empty.') })
 
   const allowed = new Set(numbers(original))
   const invented = numbers(out).filter((n) => !allowed.has(n))
   if (invented.length)
     throw new LlmError({
       kind: 'internal',
-      message: `Đã chặn bản viết lại: có số liệu không có trong bản gốc (${invented.join(', ')}).`
+      message: t('Rewrite blocked: it contains figures that are not in the original ({list}).', {
+        list: invented.join(', ')
+      })
     })
   return out
 }

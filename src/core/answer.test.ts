@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { setLang } from '../shared/i18n.ts'
 import { DatabaseSync } from 'node:sqlite'
 import { applySchema, finishDocument, insertChunks, insertDocument } from '../main/db.ts'
 import { chunkText } from '../main/ingest.ts'
@@ -9,6 +10,9 @@ import { DEFAULT_SETTINGS } from '../shared/types.ts'
 import type { Settings } from '../shared/types.ts'
 import { ask, benched, rewrite } from './answer.ts'
 import { search } from './retrieval.ts'
+
+// These tests assert the Vietnamese messages.
+setLang('vi')
 
 const SETTINGS: Settings = {
   ...DEFAULT_SETTINGS,

@@ -1,3 +1,4 @@
+import { t as tr } from '../../shared/i18n.ts'
 import type { LevelInfo, SttStatus, Turn } from '../../shared/types.ts'
 
 interface Props {
@@ -8,23 +9,24 @@ interface Props {
   onAsk: (text: string) => void
 }
 
-const WHO: Record<string, string> = { system: 'Họ', mic: 'Tôi', unknown: '…' }
+const who = (s: Turn['speaker']): string =>
+  s === 'system' ? tr('Them') : s === 'mic' ? tr('Me') : '…'
 
 export default function Transcript({ turns, speaking, status, level, onAsk }: Props): React.JSX.Element {
   return (
     <div className="transcript">
       <div className="pane-head">
-        <h2>Hội thoại</h2>
+        <h2>{tr('Conversation')}</h2>
         <span className="muted small">
           {status.state === 'running'
             ? speaking
-              ? `đang nghe… · ${status.fedSeconds}s âm thanh`
-              : `sẵn sàng · ${status.model} · ${status.fedSeconds}s âm thanh`
+              ? tr('hearing speech… · {n}s of audio', { n: status.fedSeconds })
+              : tr('ready · {model} · {n}s of audio', { model: status.model, n: status.fedSeconds })
             : status.state === 'loading'
-              ? 'đang nạp model…'
+              ? tr('loading model…')
               : status.state === 'error'
-                ? 'lỗi'
-                : 'tắt'}
+                ? tr('error')
+                : tr('off')}
         </span>
       </div>
 
@@ -35,10 +37,10 @@ export default function Transcript({ turns, speaking, status, level, onAsk }: Pr
       {status.state === 'running' && level && (
         <div className="vad small">
           <span className={level.rms >= level.open ? 'ok' : 'muted'}>
-            mức {level.rms.toFixed(3)}
+            {tr('level {n}', { n: level.rms.toFixed(3) })}
           </span>
-          <span className="muted">cần vượt {level.open.toFixed(3)}</span>
-          <span className="muted">ồn nền {level.noise.toFixed(3)}</span>
+          <span className="muted">{tr('needs {n}', { n: level.open.toFixed(3) })}</span>
+          <span className="muted">{tr('background {n}', { n: level.noise.toFixed(3) })}</span>
           <div className="vadbar">
             <div className="vadfill" style={{ width: `${Math.min(100, (level.rms / Math.max(level.open * 2, 1e-6)) * 100)}%` }} />
             <div className="vadmark" style={{ left: '50%' }} />
@@ -51,17 +53,17 @@ export default function Transcript({ turns, speaking, status, level, onAsk }: Pr
           <div key={t.id} className={`turn ${t.speaker} ${t.question ? 'q' : ''}`}>
             {/* Speaker is a guess from which source was louder, so it is only
                 ever shown when one clearly dominated — otherwise "…". */}
-            <span className="who">{WHO[t.speaker]}</span>
+            <span className="who">{who(t.speaker)}</span>
             <span className="text">{t.text}</span>
             {t.question && <span className="tag">{t.question.reason}</span>}
-            <button className="mini" onClick={() => onAsk(t.text)} title="Trả lời câu này">
-              Trả lời
+            <button className="mini" onClick={() => onAsk(t.text)} title={tr('Answer this line')}>
+              {tr('Answer')}
             </button>
           </div>
         ))}
         {!turns.length && (
           <p className="muted small empty">
-            Chưa nghe được gì. Bật thu âm rồi nói, hoặc mở một cuộc họp.
+            {tr('Nothing heard yet. Start listening and speak, or join a call.')}
           </p>
         )}
       </div>

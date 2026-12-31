@@ -1,7 +1,7 @@
 {
   "name": "ai-communication-copilot",
-  "version": "0.1.0",
-  "description": "Local desktop copilot that listens, retrieves from your documents, and suggests what to say.",
+  "version": "0.2.0",
+  "description": "Desktop copilot for live conversations: on-device transcription, question detection, and short answers grounded in your own documents.",
   "main": "./out/main/index.js",
   "private": true,
   "scripts": {
@@ -10,10 +10,12 @@
     "start": "electron-vite preview",
     "check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test \"src/**/*.test.ts\"",
     "typecheck": "tsc --noEmit",
-    "package": "electron-vite build && electron-builder --win --x64"
+    "package": "electron-vite build && electron-builder --publish never",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.30.0",
+    "electron-updater": "^6.8.11",
     "mammoth": "^1.13.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
@@ -27,6 +29,7 @@
     "electron": "^44.8.0",
     "electron-builder": "^26.15.3",
     "electron-vite": "^6.0.0",
+    "playwright-core": "^1.66.1",
     "typescript": "^5.9.3",
     "vite": "^7.1.12"
   },
@@ -59,6 +62,41 @@
     },
     "directories": {
       "output": "dist"
+    },
+    "artifactName": "AI-Communication-Copilot-${version}-${os}-${arch}.${ext}",
+    "publish": {
+      "provider": "github",
+      "owner": "fvtuanBLT",
+      "repo": "ai-communication-copilot"
+    },
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "minimumSystemVersion": "14.2",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSAudioCaptureUsageDescription": "Transcribes the other side of your call on this Mac so it can suggest answers. Audio is never saved.",
+        "NSMicrophoneUsageDescription": "Transcribes your voice on this Mac so it can follow the conversation. Audio is never saved."
+      }
     }
+  },
+  "author": "Phan Van Tuan",
+  "license": "UNLICENSED",
+  "homepage": "https://github.com/fvtuanBLT/ai-communication-copilot",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fvtuanBLT/ai-communication-copilot.git"
+  },
+  "overrides": {
+    "semver": "^7.8.6"
   }
 }

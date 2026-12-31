@@ -4,6 +4,8 @@ import { app, type WebContents } from 'electron'
 import { join } from 'node:path'
 import { PUSH } from '../shared/types.ts'
 import type { SttEvent, SttStatus } from '../shared/types.ts'
+import { t } from '../shared/i18n.ts'
+import { isSupportedPython, pythonCandidates, venvPython } from './python.ts'
 
 /**
  * Owns the Python speech-to-text sidecar: install, spawn, feed, kill.
@@ -14,7 +16,7 @@ import type { SttEvent, SttStatus } from '../shared/types.ts'
  */
 
 const VENV = (): string => join(app.getPath('userData'), 'stt-venv')
-const VENV_PY = (): string => join(VENV(), 'Scripts', 'python.exe')
+const VENV_PY = (): string => venvPython(VENV(), process.platform)
 
 function serverScript(): string {
   // Packaged, the script sits beside the asar; in dev it is in the repo.
@@ -48,24 +50,40 @@ function run(
 
 /** Creates the venv and installs faster-whisper. Progress goes to the UI. */
 export async function installStt(onProgress: (line: string) => void): Promise<void> {
-  const python = process.env.PYTHON ?? 'python'
-
-  const probe = await run(python, ['--version'], onProgress)
-  if (probe.code !== 0)
+  let python: string | null = null
+  for (const candidate of pythonCandidates(process.platform, process.env.PYTHON)) {
+    const probe = await run(candidate, ['--version'], () => {})
+    if (probe.code === 0 && isSupportedPython(probe.tail)) {
+      python = candidate
+      break
+    }
+  }
+  if (!python)
     throw new Error(
-      'Không tìm thấy Python. Cài Python 3.10+ từ python.org, nhớ tích "Add python.exe to PATH", rồi mở lại ứng dụng.'
+      process.platform === 'win32'
+        ? t(
+            'Python was not found. Install Python 3.10 or newer from python.org and tick "Add python.exe to PATH", then reopen the app.'
+          )
+        : t(
+            'Python was not found. Install Python 3.10 or newer from python.org or with Homebrew, then reopen the app.'
+          )
     )
 
-  onProgress('Đang tạo môi trường Python riêng…')
+  onProgress(t('Creating a private Python environment…'))
   const venv = await run(python, ['-m', 'venv', VENV()], onProgress)
-  if (venv.code !== 0) throw new Error(`Không tạo được môi trường: ${venv.tail.slice(-300)}`)
+  if (venv.code !== 0) throw new Error(t('Could not create the environment: {error}', { error: venv.tail.slice(-300) }))
 
-  onProgress('Đang tải thư viện nhận dạng giọng nói (vài trăm MB, có thể mất ít phút)…')
+  onProgress(t('Downloading speech recognition (a few hundred MB, this can take minutes)…'))
   const pip = await run(VENV_PY(), ['-m', 'pip', 'install', '-q', 'faster-whisper', 'numpy'], onProgress)
-  if (pip.code !== 0) throw new Error(`Cài thư viện thất bại: ${pip.tail.slice(-300)}`)
+  if (pip.code !== 0) throw new Error(t('Library installation failed: {error}', { error: pip.tail.slice(-300) }))
 
-  onProgress('Xong. Lần đầu bật nghe sẽ tải thêm model (~150 MB).')
+  onProgress(t('Done. The first time you listen, a model of about 150 MB is downloaded.'))
 }
+
+const sidecarError = (e: { code?: string; message: string }): string =>
+  e.code === 'load'
+    ? t('Could not load the speech model: {error}', { error: e.message })
+    : t('Speech recognition error: {error}', { error: e.message })
 
 export class Stt {
   private proc: ChildProcessWithoutNullStreams | null = null
@@ -92,7 +110,7 @@ export class Stt {
     this.wc = wc
 
     if (!sttInstalled()) {
-      this.setStatus({ state: 'error', error: 'Chưa cài nhận dạng giọng nói. Mở Settings để cài.' })
+      this.setStatus({ state: 'error', error: t('Speech recognition is not installed. Open Settings to install it.') })
       return
     }
 
@@ -115,7 +133,7 @@ export class Stt {
         try {
           const msg = JSON.parse(line) as SttEvent
           if (msg.type === 'ready') this.setStatus({ state: 'running', model: msg.model })
-          else if (msg.type === 'error') this.setStatus({ state: 'error', error: msg.message })
+          else if (msg.type === 'error') this.setStatus({ state: 'error', error: sidecarError(msg) })
           else this.push(msg)
         } catch {
           // A non-JSON line is a library warning, not a transcript. Ignore it
@@ -140,7 +158,7 @@ export class Stt {
       if (this.status.state !== 'stopped')
         this.setStatus({
           state: code === 0 ? 'stopped' : 'error',
-          error: code === 0 ? null : `Tiến trình nhận dạng dừng bất thường (mã ${code}).`
+          error: code === 0 ? null : t('The recogniser stopped unexpectedly (code {code}).', { code: code ?? '?' })
         })
     })
   }

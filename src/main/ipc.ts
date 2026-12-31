@@ -1,4 +1,7 @@
-import { BrowserWindow, dialog, ipcMain } from 'electron'
+import { BrowserWindow, app, dialog, ipcMain } from 'electron'
+import { setLang, t } from '../shared/i18n.ts'
+import type { Lang } from '../shared/i18n.ts'
+import { installUpdate, updateReady } from './updater.ts'
 import { Stt, installStt, sttInstalled } from './stt.ts'
 import { PUSH } from '../shared/types.ts'
 import type { Db } from './db.ts'
@@ -44,8 +47,22 @@ function handle<T>(channel: string, fn: (...args: never[]) => Promise<T> | T): v
 // every checkbox silently reads back as true.
 const bool = (v: string | null, fallback: boolean): boolean => (v === null ? fallback : v === 'true')
 
+/**
+ * Follows the operating system until the user picks one. Installs from before
+ * the app was bilingual were Vietnamese, and an update must not flip them.
+ */
+function uiLanguage(db: Db): Lang {
+  const saved = getSetting(db, 'uiLanguage')
+  if (saved === 'en' || saved === 'vi') return saved
+  const lang = app.getLocale().startsWith('vi') || getSetting(db, 'consentAccepted') ? 'vi' : 'en'
+  setSetting(db, 'uiLanguage', lang)
+  return lang
+}
+
 function readSettings(db: Db): Settings {
+  const lang = uiLanguage(db)
   return {
+    uiLanguage: lang,
     model: getSetting(db, 'model') ?? DEFAULT_SETTINGS.model,
     fallbackModel: getSetting(db, 'fallbackModel') ?? DEFAULT_SETTINGS.fallbackModel,
     answerLanguage:
@@ -58,7 +75,7 @@ function readSettings(db: Db): Settings {
     micDeviceId: getSetting(db, 'micDeviceId') ?? DEFAULT_SETTINGS.micDeviceId,
     mode: getSetting(db, 'mode') ?? DEFAULT_SETTINGS.mode,
     sttModel: getSetting(db, 'sttModel') ?? DEFAULT_SETTINGS.sttModel,
-    sttLanguage: getSetting(db, 'sttLanguage') ?? DEFAULT_SETTINGS.sttLanguage,
+    sttLanguage: getSetting(db, 'sttLanguage') ?? lang,
     autoAnswer: bool(getSetting(db, 'autoAnswer'), DEFAULT_SETTINGS.autoAnswer),
     answerShape: ((ANSWER_SHAPES as readonly string[]).includes(getSetting(db, 'answerShape') ?? '')
       ? getSetting(db, 'answerShape')
@@ -68,7 +85,7 @@ function readSettings(db: Db): Settings {
 
 function provider(): GeminiProvider {
   const key = getKey()
-  if (!key) throw new LlmError({ kind: 'auth', message: 'Chưa có API key. Mở Settings để thêm.' })
+  if (!key) throw new LlmError({ kind: 'auth', message: t('No API key yet. Open Settings to add one.') })
   return new GeminiProvider(key)
 }
 
@@ -78,9 +95,10 @@ export function registerIpc(db: Db): void {
   // One in-flight answer at a time: a newer question supersedes the old one.
   let inFlight: AbortController | null = null
   const stt = new Stt()
-  // Persisted per local day, so "N lượt hôm nay" means today, not "since the
+  // Persisted per local day, so "N calls today" means today, not "since the
   // app last opened". lastError is session-only on purpose.
   let lastError: string | null = null
+  setLang(uiLanguage(db))
   const usage = (): Usage => ({ calls: usageOn(db), day: localDay(), lastError })
 
   handle(IPC.docsList, () => listDocuments(db))
@@ -88,7 +106,7 @@ export function registerIpc(db: Db): void {
   handle(IPC.docsAddFiles, async (category: string) => {
     const r = await dialog.showOpenDialog({
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Tài liệu', extensions: ['pdf', 'docx', 'txt', 'md', 'csv'] }]
+      filters: [{ name: t('Documents'), extensions: ['pdf', 'docx', 'txt', 'md', 'csv'] }]
     })
     if (r.canceled) return []
     return Promise.all(r.filePaths.map((p) => ingestFile(db, p, category)))
@@ -105,7 +123,7 @@ export function registerIpc(db: Db): void {
 
   handle(IPC.docsUpdate, (id: number, patch: { name?: string; category?: string }) => {
     if (patch.category !== undefined && !(CATEGORIES as readonly string[]).includes(patch.category))
-      throw new Error(`Danh mục không hợp lệ: ${patch.category}`)
+      throw new Error(t('Invalid category: {value}', { value: patch.category }))
     updateDocument(db, id, { name: patch.name, category: patch.category })
     return true
   })
@@ -148,7 +166,7 @@ export function registerIpc(db: Db): void {
   // Independent of `inFlight`: rewording an answer must not cancel the next
   // question being answered, and vice versa.
   handle(IPC.rewrite, async (text: string, id: RewriteId) => {
-    if (!(REWRITE_IDS as readonly string[]).includes(id)) throw new Error(`Lệnh không hợp lệ: ${id}`)
+    if (!(REWRITE_IDS as readonly string[]).includes(id)) throw new Error(t('Invalid command: {value}', { value: id }))
     countCall(db)
     try {
       const s = readSettings(db)
@@ -165,7 +183,7 @@ export function registerIpc(db: Db): void {
 
   handle(IPC.windowCompact, (on: boolean) => {
     const win = BrowserWindow.getAllWindows()[0]
-    if (!win) throw new Error('Không có cửa sổ nào đang mở.')
+    if (!win) throw new Error(t('No window is open.'))
     return setCompact(win, Boolean(on))
   })
 
@@ -179,7 +197,7 @@ export function registerIpc(db: Db): void {
 
   handle(IPC.sttStart, (_unused: never) => {
     const wc = BrowserWindow.getAllWindows()[0]?.webContents
-    if (!wc) throw new Error('Không có cửa sổ nào đang mở.')
+    if (!wc) throw new Error(t('No window is open.'))
     const s = readSettings(db)
     stt.start(wc, s.sttModel, s.sttLanguage)
     return stt.getStatus()
@@ -196,7 +214,19 @@ export function registerIpc(db: Db): void {
 
   handle(IPC.settingsSet, (patch: Partial<Settings>) => {
     for (const [k, v] of Object.entries(patch)) if (v !== undefined) setSetting(db, k, String(v))
-    return readSettings(db)
+    const next = readSettings(db)
+    setLang(next.uiLanguage)
+    return next
+  })
+
+  handle(IPC.updateReady, () => updateReady())
+  handle(IPC.updateInstall, () => {
+    // Never pull the app away mid-call. The button is disabled too; this is
+    // the check that counts.
+    if (['running', 'loading'].includes(stt.getStatus().state))
+      throw new Error(t('Stop listening before updating'))
+    installUpdate()
+    return true
   })
 
   handle(IPC.keyStatus, () => keyStatus())

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { levelToPercent, shouldAutoArm } from './capture.ts'
+import { assertLive, levelToPercent, shouldAutoArm } from './capture.ts'
 
 const base = { consentAccepted: true, autoArm: true, captureSystem: true, captureMic: false }
 
@@ -41,4 +41,11 @@ test('the meter rises with level and never exceeds full scale', () => {
   assert.ok(levelToPercent(0.5) > levelToPercent(0.02))
   assert.equal(levelToPercent(1), 100)
   assert.equal(levelToPercent(9), 100)
+})
+
+test('a track that arrives already ended is an error, not silence', () => {
+  // What macOS does when the system-audio permission is missing.
+  assert.throws(() => assertLive({ readyState: 'ended' }), /Privacy & Security/)
+  assert.throws(() => assertLive(undefined), /no audio track/)
+  assert.doesNotThrow(() => assertLive({ readyState: 'live' }))
 })

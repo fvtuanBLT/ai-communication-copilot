@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n.ts'
 import type { Turn } from '../shared/types.ts'
 
 /**
@@ -66,21 +67,21 @@ export function detectQuestion(raw: string): Detection {
   const last = stripped.split(/\s+/).slice(-2).join(' ')
 
   if (text.includes('?'))
-    return { isQuestion: true, reason: 'Câu hỏi trực tiếp', confidence: 'high' }
+    return { isQuestion: true, reason: t('Direct question'), confidence: 'high' }
 
   for (const w of VI_WH)
     if (new RegExp(`(^|\\s)${fold(w)}(\\s|$)`).test(stripped))
-      return { isQuestion: true, reason: `Từ để hỏi: "${w}"`, confidence: 'high' }
+      return { isQuestion: true, reason: t('Question word: "{w}"', { w }), confidence: 'high' }
 
-  for (const t of VI_TAIL)
-    if (last.endsWith(fold(t)))
-      return { isQuestion: true, reason: `Kết câu hỏi: "${t}"`, confidence: 'high' }
+  for (const tail of VI_TAIL)
+    if (last.endsWith(fold(tail)))
+      return { isQuestion: true, reason: t('Ends like a question: "{w}"', { w: tail }), confidence: 'high' }
 
   const first = stripped.split(/\s+/)[0] ?? ''
   if (EN_WH.includes(first))
-    return { isQuestion: true, reason: `Câu hỏi tiếng Anh: "${first}"`, confidence: 'high' }
+    return { isQuestion: true, reason: t('English question: "{w}"', { w: first }), confidence: 'high' }
   if (EN_AUX.includes(first))
-    return { isQuestion: true, reason: `Câu hỏi yes/no: "${first}"`, confidence: 'high' }
+    return { isQuestion: true, reason: t('Yes/no question: "{w}"', { w: first }), confidence: 'high' }
 
   // "Để tôi chia sẻ màn hình" / "Let me explain" announce what the speaker is
   // about to do. The request words are there, but nothing is being asked of
@@ -92,7 +93,7 @@ export function detectQuestion(raw: string): Detection {
   // broke retrieval ranking.
   for (const r of REQUESTS)
     if (new RegExp(`(^|\\s)${fold(r)}(\\s|$)`).test(stripped))
-      return { isQuestion: true, reason: `Yêu cầu trình bày: "${r}"`, confidence: 'medium' }
+      return { isQuestion: true, reason: t('Asks for an explanation: "{w}"', { w: r }), confidence: 'medium' }
 
   return NO
 }

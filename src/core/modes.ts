@@ -1,3 +1,4 @@
+import type { Msg } from '../shared/i18n.ts'
 import type { Category } from '../shared/types.ts'
 
 /**
@@ -10,7 +11,7 @@ import type { Category } from '../shared/types.ts'
  */
 export interface Mode {
   id: string
-  label: string
+  label: Msg
   goal: string
   priority: Category[]
   rules: string[]
@@ -19,7 +20,7 @@ export interface Mode {
 export const MODES: Mode[] = [
   {
     id: 'general',
-    label: 'Giao tiếp chung',
+    label: 'General conversation',
     goal: 'Help the user communicate clearly in an ordinary conversation.',
     priority: [],
     rules: [
@@ -28,7 +29,7 @@ export const MODES: Mode[] = [
   },
   {
     id: 'interview',
-    label: 'Phỏng vấn xin việc',
+    label: 'Job interview',
     goal: 'Help the user answer an interviewer convincingly and truthfully.',
     priority: ['personal-profile', 'experience', 'projects', 'qa-samples', 'goals'],
     rules: [
@@ -41,7 +42,7 @@ export const MODES: Mode[] = [
   },
   {
     id: 'partner',
-    label: 'Đối tác kinh doanh',
+    label: 'Business partner',
     goal: 'Help the user negotiate and align with a business partner.',
     priority: ['company', 'pricing-terms', 'goals', 'projects', 'products'],
     rules: [
@@ -52,7 +53,7 @@ export const MODES: Mode[] = [
   },
   {
     id: 'support',
-    label: 'Chăm sóc khách hàng',
+    label: 'Customer support',
     goal: 'Help the user advise and reassure a customer.',
     priority: ['products', 'pricing-terms', 'customers-faq', 'domain-knowledge'],
     rules: [
@@ -64,7 +65,7 @@ export const MODES: Mode[] = [
   },
   {
     id: 'meeting',
-    label: 'Họp trực tuyến',
+    label: 'Online meeting',
     goal: 'Track the meeting and help the user respond when addressed.',
     priority: ['meeting-notes', 'projects', 'goals', 'company'],
     rules: [
@@ -75,7 +76,7 @@ export const MODES: Mode[] = [
   },
   {
     id: 'coach',
-    label: 'Luyện ngoại ngữ',
+    label: 'Language practice',
     goal: 'Help the user say it better in the target language.',
     priority: ['communication-rules', 'qa-samples'],
     rules: [

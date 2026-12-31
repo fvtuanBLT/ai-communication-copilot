@@ -1,19 +1,22 @@
+import { t } from '../shared/i18n.ts'
 import { app, safeStorage } from 'electron'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { KeyStatus } from '../shared/types.ts'
 
 // The key never touches the database, the renderer bundle, or a log line.
-// safeStorage is DPAPI-backed on Windows, so the ciphertext is bound to this
-// Windows user account.
+// safeStorage uses DPAPI on Windows and the Keychain on macOS, so the ciphertext
+// is bound to this user account.
 const file = () => join(app.getPath('userData'), 'gemini.key')
 
 export function setKey(plain: string): void {
   const trimmed = plain.trim()
-  if (!trimmed) throw new Error('API key rỗng.')
+  if (!trimmed) throw new Error(t('API key is empty.'))
   if (!safeStorage.isEncryptionAvailable())
     throw new Error(
-      'Hệ điều hành chưa sẵn sàng mã hóa thông tin xác thực. Không lưu key ở dạng thô.'
+      t(
+        'The operating system cannot encrypt credentials right now. The key was not saved in plain text.'
+      )
     )
   writeFileSync(file(), safeStorage.encryptString(trimmed), { mode: 0o600 })
 }

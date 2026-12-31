@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { PUSH, STT_MODELS } from '../../shared/types.ts'
 import type { KeyStatus, Settings } from '../../shared/types.ts'
+import { t } from '../../shared/i18n.ts'
 import { api, must } from './api.ts'
 
 interface Props {
@@ -34,7 +35,7 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
     try {
       await must(api.sttInstall())
       setSttReady(await must(api.sttInstalled()))
-      setNote('Cài xong nhận dạng giọng nói.')
+      setNote(t('Speech recognition installed.'))
     } catch (e) {
       setNote(e instanceof Error ? e.message : String(e))
     } finally {
@@ -42,30 +43,30 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
     }
   }
 
-  async function wrap(label: string, fn: () => Promise<void>): Promise<void> {
+  async function wrap(fn: () => Promise<void>): Promise<void> {
     setBusy(true)
     setNote(null)
     try {
       await fn()
     } catch (e) {
-      setNote(`${label} thất bại: ${e instanceof Error ? e.message : String(e)}`)
+      setNote(t('Failed: {error}', { error: e instanceof Error ? e.message : String(e) }))
     } finally {
       setBusy(false)
     }
   }
 
   const save = () =>
-    wrap('Lưu key', async () => {
+    wrap(async () => {
       setStatus(await must(api.keySet(key)))
       setKey('')
-      setNote('Đã lưu key (mã hóa bằng DPAPI của Windows).')
+      setNote(t('Key saved and encrypted.'))
     })
 
   const test = () =>
-    wrap('Test connection', async () => {
+    wrap(async () => {
       const list = await must(api.modelsList())
       setModels(list)
-      setNote(`Kết nối OK — ${list.length} model khả dụng.`)
+      setNote(t('Connected. {n} models available.', { n: list.length }))
       // The list arrives newest-first. Prefer a plain Flash: the -lite,
       // -image, -tts and -thinking variants are a different tradeoff and
       // should be a deliberate choice, not a default.
@@ -84,10 +85,10 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
     })
 
   const clear = () =>
-    wrap('Xóa key', async () => {
+    wrap(async () => {
       setStatus(await must(api.keyClear()))
       setModels([])
-      setNote('Đã xóa key khỏi máy.')
+      setNote(t('Key deleted from this computer.'))
     })
 
   const pick = (model: string) =>
@@ -97,50 +98,64 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="pane-head">
-          <h2>Settings</h2>
-          <button onClick={onClose}>Đóng</button>
+          <h2>{t('Settings')}</h2>
+          <button onClick={onClose}>{t('Close')}</button>
         </div>
+
+        <h3>{t('App language')}</h3>
+        <select
+          value={settings.uiLanguage}
+          onChange={(e) =>
+            void must(
+              api.settingsSet({ uiLanguage: e.target.value as Settings['uiLanguage'] })
+            ).then(onChange)
+          }
+        >
+          <option value="en">English</option>
+          <option value="vi">Tiếng Việt</option>
+        </select>
 
         <h3>Gemini API key</h3>
         <p className="muted small">
-          Key được mã hóa bằng kho xác thực của Windows, không ghi vào database, không ghi
-          vào log, không đi vào bundle giao diện. Lấy key tại aistudio.google.com.
+          {t(
+            'The key is encrypted by the operating system. It is never written to the database, the logs or the interface bundle. Get one at aistudio.google.com.'
+          )}
         </p>
         <p className="muted small">
-          Lưu ý: với tier miễn phí, nội dung bạn gửi có thể được Google dùng để cải thiện
-          sản phẩm của họ. Chỉ snippet được truy xuất và câu hỏi mới rời khỏi máy — tài
-          liệu gốc thì không.
+          {t(
+            'On the free tier, Google may use what you send to improve its products. The question, the recent transcript and the matching excerpts leave this computer. Your original files and the audio do not.'
+          )}
         </p>
 
         <div className="row">
           <input
             type="password"
-            placeholder={status?.present ? '•••••••• (đã có key)' : 'Dán API key'}
+            placeholder={status?.present ? t('•••••••• (key saved)') : t('Paste API key')}
             value={key}
             onChange={(e) => setKey(e.target.value)}
           />
           <button onClick={() => void save()} disabled={!key.trim() || busy}>
-            Lưu
+            {t('Save')}
           </button>
         </div>
         <div className="row">
           <button onClick={() => void test()} disabled={busy}>
-            Test connection
+            {t('Test connection')}
           </button>
           <button onClick={() => void clear()} disabled={busy || !status?.present}>
-            Xóa key
+            {t('Delete key')}
           </button>
         </div>
         {status && !status.encrypted && (
           <div className="banner err">
-            Hệ điều hành chưa cho phép mã hóa — key sẽ không được lưu.
+            {t('The operating system cannot encrypt right now, so the key will not be saved.')}
           </div>
         )}
 
-        <h3>Model</h3>
+        <h3>{t('Model')}</h3>
         {models.length > 0 ? (
           <select value={settings.model} onChange={(e) => void pick(e.target.value)}>
-            <option value="">— chọn model —</option>
+            <option value="">{t('— choose a model —')}</option>
             {models.map((m) => (
               <option key={m} value={m}>
                 {m}
@@ -150,24 +165,25 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
         ) : (
           <div className="row">
             <input
-              placeholder="Nhập model ID thủ công"
+              placeholder={t('Enter a model ID')}
               defaultValue={settings.model}
               onBlur={(e) => void pick(e.target.value.trim())}
             />
           </div>
         )}
         <p className="muted small">
-          Bấm Test connection để lấy danh sách model tài khoản bạn dùng được. Không model
-          ID nào được hard-code trong mã nguồn.
+          {t(
+            'Test the connection to list the models your account can use.'
+          )}
         </p>
 
-        <h3>Model dự phòng</h3>
+        <h3>{t('Fallback model')}</h3>
         {models.length > 0 ? (
           <select
             value={settings.fallbackModel}
             onChange={(e) => void must(api.settingsSet({ fallbackModel: e.target.value })).then(onChange)}
           >
-            <option value="">— không dùng —</option>
+            <option value="">{t('— none —')}</option>
             {models.map((m) => (
               <option key={m} value={m}>
                 {m}
@@ -176,7 +192,7 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
           </select>
         ) : (
           <input
-            placeholder="Nhập model ID dự phòng (để trống nếu không dùng)"
+            placeholder={t('Enter a fallback model ID (leave empty for none)')}
             defaultValue={settings.fallbackModel}
             onBlur={(e) =>
               void must(api.settingsSet({ fallbackModel: e.target.value.trim() })).then(onChange)
@@ -184,28 +200,29 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
           />
         )}
         <p className="muted small">
-          Khi model chính quá tải, mất mạng hoặc không trả lời trong 30 giây, app thử lại một lần
-          bằng model này và ghi rõ model nào đã trả lời. Hết hạn mức hoặc sai key thì không chuyển.
-          Không bao giờ tự chuyển sang gói trả phí.
+          {t(
+            'Used when the main model is overloaded, unreachable, stalled or out of free quota. The answer always says which model wrote it. A wrong key never triggers it, and the app never moves to a paid plan by itself.'
+          )}
         </p>
 
-        <h3>Nhận dạng giọng nói</h3>
+        <h3>{t('Speech recognition')}</h3>
         {sttReady === false && (
           <>
             <p className="muted small">
-              Chạy hoàn toàn trên máy bạn. Âm thanh không gửi đi đâu cả. Cần Python 3.10+
-              đã cài sẵn. Lần cài đầu tải khoảng 300 MB thư viện.
-            </p>
+              {t(
+            'Runs entirely on this computer. Needs Python 3.10 or newer. The first install downloads about 300 MB.'
+          )}
+        </p>
             <button onClick={() => void install()} disabled={installing}>
-              {installing ? 'Đang cài…' : 'Cài đặt nhận dạng giọng nói'}
+              {installing ? t('Installing…') : t('Install speech recognition')}
             </button>
           </>
         )}
-        {sttReady === true && <p className="muted small">Đã cài. Sẵn sàng dùng.</p>}
+        {sttReady === true && <p className="muted small">{t('Installed and ready.')}</p>}
         {log.length > 0 && <div className="install">{log.join('\n')}</div>}
 
         <div className="row">
-          <label className="small">Model</label>
+          <label className="small">{t('Model')}</label>
           <select
             value={settings.sttModel}
             onChange={(e) => void must(api.settingsSet({ sttModel: e.target.value })).then(onChange)}
@@ -213,15 +230,15 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
             {STT_MODELS.map((m) => (
               <option key={m} value={m}>
                 {m}
-                {m === 'base' ? ' — nhanh, nên dùng trên máy này' : ''}
-                {m === 'small' ? ' — chính xác hơn nhưng không kịp realtime' : ''}
-                {m === 'tiny' ? ' — nhanh nhất, kém chính xác' : ''}
+                {m === 'base' ? ` — ${t('fast, recommended')}` : ''}
+                {m === 'small' ? ` — ${t('more accurate, needs a faster computer')}` : ''}
+                {m === 'tiny' ? ` — ${t('fastest, least accurate')}` : ''}
               </option>
             ))}
           </select>
         </div>
         <div className="row">
-          <label className="small">Tiếng nói</label>
+          <label className="small">{t('Spoken language')}</label>
           <select
             value={settings.sttLanguage}
             onChange={(e) =>
@@ -230,7 +247,7 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
           >
             <option value="vi">Tiếng Việt</option>
             <option value="en">English</option>
-            <option value="">Tự nhận (chậm hơn)</option>
+            <option value="">{t('Detect automatically (slower)')}</option>
           </select>
         </div>
         <label className="small">
@@ -241,10 +258,10 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
               void must(api.settingsSet({ autoAnswer: e.target.checked })).then(onChange)
             }
           />{' '}
-          Tự trả lời khi phát hiện câu hỏi
+          {t('Answer automatically when a question is detected')}
         </label>
 
-        <h3>Ngôn ngữ trả lời</h3>
+        <h3>{t('Answer language')}</h3>
         <select
           value={settings.answerLanguage}
           onChange={(e) =>
@@ -253,7 +270,7 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
             ).then(onChange)
           }
         >
-          <option value="auto">Theo ngôn ngữ câu hỏi</option>
+          <option value="auto">{t('Same as the question')}</option>
           <option value="vi">Tiếng Việt</option>
           <option value="en">English</option>
         </select>

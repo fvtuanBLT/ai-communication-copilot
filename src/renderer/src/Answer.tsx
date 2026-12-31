@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { t } from '../../shared/i18n.ts'
+import type { Msg } from '../../shared/i18n.ts'
 import { REWRITE_IDS, REWRITE_LABELS } from '../../shared/types.ts'
 import type { ErrKind, QaEntry, RewriteId, Source } from '../../shared/types.ts'
 import { api, must } from './api.ts'
@@ -9,10 +11,10 @@ interface Props {
   onUsage: () => void
 }
 
-const WHY: Partial<Record<ErrKind, string>> & { network: string } = {
-  network: 'đang quá tải hoặc mất kết nối',
-  timeout: 'không phản hồi kịp',
-  quota: 'đã hết hạn mức miễn phí hôm nay'
+const WHY: Partial<Record<ErrKind, Msg>> & { network: Msg } = {
+  network: 'is overloaded or unreachable',
+  timeout: 'did not respond in time',
+  quota: 'has used up today’s free quota'
 }
 
 function Copy({ text }: { text: string }): React.JSX.Element {
@@ -27,7 +29,7 @@ function Copy({ text }: { text: string }): React.JSX.Element {
         setTimeout(() => setDone(false), 1200)
       }}
     >
-      {done ? 'Đã chép' : 'Chép'}
+      {done ? t('Copied') : t('Copy')}
     </button>
   )
 }
@@ -35,8 +37,8 @@ function Copy({ text }: { text: string }): React.JSX.Element {
 export default function Answer({ entry, onUsage }: Props): React.JSX.Element {
   const [openSource, setOpenSource] = useState<string | null>(null)
   // Rewrites stack: each one rewords what is on screen now. The original is
-  // never lost — "Bản gốc" brings it back.
-  const [variant, setVariant] = useState<{ text: string; label: string } | null>(null)
+  // never lost — "Original" brings it back.
+  const [variant, setVariant] = useState<{ text: string; label: Msg } | null>(null)
   const [rewriting, setRewriting] = useState<RewriteId | null>(null)
   const [rwError, setRwError] = useState<string | null>(null)
   const r = entry.result
@@ -66,9 +68,9 @@ export default function Answer({ entry, onUsage }: Props): React.JSX.Element {
         <span className="q">{entry.question}</span>
         <span className="muted small">
           {entry.state === 'streaming'
-            ? 'đang soạn…'
+            ? t('writing…')
             : r
-              ? `${r.firstTokenMs !== null ? `${(r.firstTokenMs / 1000).toFixed(1)}s đầu · ` : ''}${(r.ms / 1000).toFixed(1)}s`
+              ? `${r.firstTokenMs !== null ? `${t('{s}s to first word', { s: (r.firstTokenMs / 1000).toFixed(1) })} · ` : ''}${(r.ms / 1000).toFixed(1)}s`
               : ''}
         </span>
       </header>
@@ -77,14 +79,17 @@ export default function Answer({ entry, onUsage }: Props): React.JSX.Element {
 
       {r?.fallbackFrom && (
         <div className="banner info small">
-          {r.fallbackFrom} {WHY[r.fallbackReason ?? 'network'] ?? WHY.network}. Câu này do model dự phòng{' '}
-          {r.model} trả lời.
+          {t('{from} {why}. The fallback model {model} answered this one.', {
+            from: r.fallbackFrom,
+            why: t(WHY[r.fallbackReason ?? 'network'] ?? WHY.network),
+            model: r.model
+          })}
         </div>
       )}
 
       {r?.missing && (
         <div className="banner warn small">
-          Chưa tìm thấy đủ thông tin trong tài liệu của bạn.
+          {t('Your documents do not have enough information for this.')}
           {r.missingNote && <div>{r.missingNote}</div>}
         </div>
       )}
@@ -92,13 +97,13 @@ export default function Answer({ entry, onUsage }: Props): React.JSX.Element {
       {(grounded || entry.state === 'streaming') && (
         <section className="slot">
           <div className="slot-head">
-            <b>Nói ngay</b>
+            <b>{t('Say this')}</b>
             <span className="muted small">
-              {variant ? `bản viết lại · ${variant.label}` : 'chỉ từ tài liệu của bạn'}
+              {variant ? t('rewritten · {label}', { label: t(variant.label) }) : t('from your documents only')}
             </span>
             {variant && (
               <button className="mini" onClick={() => setVariant(null)}>
-                Bản gốc
+                {t('Original')}
               </button>
             )}
             <Copy text={grounded} />
@@ -108,7 +113,7 @@ export default function Answer({ entry, onUsage }: Props): React.JSX.Element {
             {entry.state === 'streaming' && !r && <span className="caret" />}
           </div>
           {r && grounded && (
-            <div className="rewrites" role="group" aria-label="Viết lại câu trả lời">
+            <div className="rewrites" role="group" aria-label={t('Rewrite the answer')}>
               {REWRITE_IDS.map((id) => (
                 <button
                   key={id}
@@ -116,7 +121,7 @@ export default function Answer({ entry, onUsage }: Props): React.JSX.Element {
                   disabled={rewriting !== null}
                   onClick={() => reword(id)}
                 >
-                  {rewriting === id ? 'Đang viết…' : REWRITE_LABELS[id]}
+                  {rewriting === id ? t('Rewriting…') : t(REWRITE_LABELS[id])}
                 </button>
               ))}
             </div>
@@ -135,14 +140,14 @@ export default function Answer({ entry, onUsage }: Props): React.JSX.Element {
       {expanded && (
         <section className="slot wide">
           <div className="slot-head">
-            <b>Mở rộng</b>
-            <span className="muted small">rộng hơn về chủ đề</span>
+            <b>{t('More detail')}</b>
+            <span className="muted small">{t('broader context')}</span>
             <Copy text={expanded} />
           </div>
           <div className="answer sub">{expanded}</div>
           {r?.usedGeneralKnowledge && (
             <div className="banner info small">
-              Có dùng kiến thức chung của AI, không lấy từ tài liệu của bạn.
+              {t('Includes the AI’s general knowledge, not from your documents.')}
               {r.generalNote && <div>{r.generalNote}</div>}
             </div>
           )}
@@ -157,7 +162,7 @@ export default function Answer({ entry, onUsage }: Props): React.JSX.Element {
               className={`src ${r.usedSourceIds.includes(s.id) ? 'used' : ''}`}
               onClick={() => setOpenSource(openSource === s.id ? null : s.id)}
             >
-              <b>{s.id}</b> {s.docName} · đoạn {s.ord + 1}
+              <b>{s.id}</b> {s.docName} · {t('part {n}', { n: s.ord + 1 })}
               <span className="snip">{s.snippet.replace(/\s+/g, ' ')}</span>
             </button>
           ))}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CATEGORIES, CATEGORY_LABELS } from '../../shared/types.ts'
 import type { Category, DocumentRow } from '../../shared/types.ts'
+import { t } from '../../shared/i18n.ts'
 import { api, must } from './api.ts'
 
 const ACCEPT = /\.(pdf|docx|txt|md|csv)$/i
@@ -50,7 +51,7 @@ function DocItem({
         ) : (
           <span
             className="name"
-            title={`${doc.source ?? doc.name}\nBấm đúp để đổi tên`}
+            title={`${doc.source ?? doc.name}\n${t('Double-click to rename')}`}
             onDoubleClick={() => setEditing(true)}
           >
             {doc.name}
@@ -60,30 +61,30 @@ function DocItem({
           <select
             className="cat"
             value={doc.category}
-            title="Đổi danh mục"
+            title={t('Change category')}
             onChange={(e) => save({ category: e.target.value })}
           >
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>
-                {CATEGORY_LABELS[c]}
+                {t(CATEGORY_LABELS[c])}
               </option>
             ))}
           </select>
           <span className="muted small">
             {doc.status === 'ready'
-              ? `${doc.chunks} đoạn`
+              ? t('Parts: {n}', { n: doc.chunks })
               : doc.status === 'processing'
-                ? 'đang xử lý…'
-                : 'lỗi'}
+                ? t('processing…')
+                : t('error')}
           </span>
         </div>
         {doc.error && <span className="err small">{doc.error}</span>}
       </div>
       <button
         className="x"
-        title="Xóa tài liệu"
+        title={t('Delete document')}
         onClick={() => {
-          if (!window.confirm(`Xóa "${doc.name}" khỏi kho tri thức?`)) return
+          if (!window.confirm(t('Delete "{name}" from the knowledge base?', { name: doc.name }))) return
           void must(api.docsDelete(doc.id))
             .then(onChanged)
             .catch((e) => onError(String(e)))
@@ -118,8 +119,8 @@ export default function KnowledgeBase(): React.JSX.Element {
   // while something is actually in flight.
   useEffect(() => {
     if (!docs.some((d) => d.status === 'processing')) return
-    const t = setInterval(() => void refresh(), 700)
-    return () => clearInterval(t)
+    const timer = setInterval(() => void refresh(), 700)
+    return () => clearInterval(timer)
   }, [docs, refresh])
 
   const run = (p: Promise<unknown>): void => {
@@ -134,7 +135,7 @@ export default function KnowledgeBase(): React.JSX.Element {
     const paths = files.filter((f) => ACCEPT.test(f.name)).map((f) => api.pathForFile(f))
     const skipped = files.length - paths.length
     if (paths.length) run(must(api.docsAddPaths(paths, category)))
-    if (skipped) setError(`Bỏ qua ${skipped} file không hỗ trợ. Chỉ nhận PDF, DOCX, TXT, MD, CSV.`)
+    if (skipped) setError(t('Skipped {n} unsupported files. PDF, DOCX, TXT, MD and CSV only.', { n: skipped }))
   }
 
   return (
@@ -150,40 +151,40 @@ export default function KnowledgeBase(): React.JSX.Element {
       onDrop={drop}
     >
       <div className="pane-head">
-        <h2>Kho tri thức</h2>
+        <h2>{t('Knowledge base')}</h2>
         <span className="muted">{docs.length}</span>
       </div>
 
       <label className="field">
-        <span className="muted small">Nạp vào danh mục</span>
+        <span className="muted small">{t('Add to category')}</span>
         <select value={category} onChange={(e) => setCategory(e.target.value as Category)}>
           {CATEGORIES.map((c) => (
             <option key={c} value={c}>
-              {CATEGORY_LABELS[c]}
+              {t(CATEGORY_LABELS[c])}
             </option>
           ))}
         </select>
       </label>
 
       <div className="row">
-        <button onClick={() => run(must(api.docsAddFiles(category)))}>Chọn file…</button>
-        <button onClick={() => setPaste(!paste)}>{paste ? 'Đóng' : 'Dán text'}</button>
+        <button onClick={() => run(must(api.docsAddFiles(category)))}>{t('Choose files…')}</button>
+        <button onClick={() => setPaste(!paste)}>{paste ? t('Close') : t('Paste text')}</button>
       </div>
 
       <p className="dropzone small">
-        {dragging ? 'Thả file vào đây' : 'Hoặc kéo PDF, DOCX, TXT, MD, CSV vào khung này'}
+        {dragging ? t('Drop files here') : t('Or drag PDF, DOCX, TXT, MD or CSV files here')}
       </p>
 
       {paste && (
         <div className="paste">
           <input
-            placeholder="Tên ghi chú"
+            placeholder={t('Note name')}
             value={pasteName}
             onChange={(e) => setPasteName(e.target.value)}
           />
           <textarea
             rows={6}
-            placeholder="Dán nội dung vào đây…"
+            placeholder={t('Paste the content here…')}
             value={pasteText}
             onChange={(e) => setPasteText(e.target.value)}
           />
@@ -191,7 +192,7 @@ export default function KnowledgeBase(): React.JSX.Element {
             disabled={!pasteText.trim()}
             onClick={() =>
               run(
-                must(api.docsAddText(pasteName.trim() || 'Ghi chú', pasteText, category)).then(() => {
+                must(api.docsAddText(pasteName.trim() || t('Note'), pasteText, category)).then(() => {
                   setPaste(false)
                   setPasteText('')
                   setPasteName('')
@@ -199,7 +200,7 @@ export default function KnowledgeBase(): React.JSX.Element {
               )
             }
           >
-            Nạp ghi chú
+            {t('Add note')}
           </button>
         </div>
       )}
@@ -211,7 +212,9 @@ export default function KnowledgeBase(): React.JSX.Element {
           <DocItem key={`${d.id}:${d.name}`} doc={d} onChanged={() => void refresh()} onError={setError} />
         ))}
         {!docs.length && (
-          <li className="muted empty">Chưa có tài liệu. Nạp CV, bảng giá hoặc ghi chú để AI trả lời đúng về bạn.</li>
+          <li className="muted empty">
+            {t('No documents yet. Add a CV, a price list or notes so answers are about you.')}
+          </li>
         )}
       </ul>
     </aside>

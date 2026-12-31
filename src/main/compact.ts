@@ -34,8 +34,13 @@ export function setCompact(win: BrowserWindow, on: boolean): boolean {
     })
     // 'floating' stays above normal windows, including a maximised meeting.
     win.setAlwaysOnTop(true, 'floating')
+    // macOS gives a full-screen meeting its own Space; without this the window
+    // stays behind on the desktop.
+    if (process.platform === 'darwin')
+      win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
   } else {
     win.setAlwaysOnTop(false)
+    if (process.platform === 'darwin') win.setVisibleOnAllWorkspaces(false)
     win.setMinimumSize(940, 0)
     const prev = saved.get(win)
     saved.delete(win)

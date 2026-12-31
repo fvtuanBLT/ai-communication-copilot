@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { IDLE_CAPTURE, PUSH } from '../../shared/types.ts'
 import type { AudioDevice, CaptureState, Settings } from '../../shared/types.ts'
-import { api, must } from './api.ts'
+import { t } from '../../shared/i18n.ts'
+import { KEYS, api, must } from './api.ts'
 import { Capture as Engine, levelToPercent, listMicrophones, shouldAutoArm } from './audio/capture.ts'
 import { startStt, stopStt } from './useRealtime.ts'
 
@@ -94,15 +95,15 @@ export default function CapturePanel({
     <div className="capture">
       <div className="row">
         <span className={`dot ${state.running ? 'live' : ''}`} />
-        <strong>{state.running ? 'Đang nghe' : 'Đã dừng'}</strong>
+        <strong>{state.running ? t('Listening') : t('Stopped')}</strong>
         {state.running ? (
-          <button onClick={stop}>Dừng</button>
+          <button onClick={stop}>{t('Stop')}</button>
         ) : (
           <button className="primary" onClick={() => void start()}>
-            Bắt đầu
+            {t('Start')}
           </button>
         )}
-        <span className="muted small">Ctrl+Shift+K để dừng ngay</span>
+        <span className="muted small">{t('{key} stops instantly', { key: KEYS.stop })}</span>
       </div>
 
       <div className="row wrap">
@@ -112,7 +113,7 @@ export default function CapturePanel({
             checked={settings.captureSystem}
             onChange={(e) => set({ captureSystem: e.target.checked })}
           />{' '}
-          Âm thanh hệ thống
+          {t('System audio')}
         </label>
         <label>
           <input
@@ -120,7 +121,7 @@ export default function CapturePanel({
             checked={settings.captureMic}
             onChange={(e) => set({ captureMic: e.target.checked })}
           />{' '}
-          Microphone
+          {t('Microphone')}
         </label>
         <label>
           <input
@@ -128,7 +129,7 @@ export default function CapturePanel({
             checked={settings.autoArm}
             onChange={(e) => set({ autoArm: e.target.checked })}
           />{' '}
-          Tự nghe khi mở app
+          {t('Listen when the app opens')}
         </label>
       </div>
 
@@ -137,7 +138,7 @@ export default function CapturePanel({
           value={settings.micDeviceId}
           onChange={(e) => set({ micDeviceId: e.target.value })}
         >
-          <option value="">Thiết bị mặc định</option>
+          <option value="">{t('Default device')}</option>
           {mics.map((m) => (
             <option key={m.id} value={m.id}>
               {m.label}
@@ -163,8 +164,9 @@ export default function CapturePanel({
 
       {state.running && (
         <p className="muted small">
-          Đang thu để chuẩn bị cho nhận dạng giọng nói. Chưa có đoạn âm thanh nào được lưu
-          xuống đĩa và chưa có gì được gửi đi đâu.
+          {t(
+            'Audio is transcribed on this computer and never saved. When a question is detected, its text, the recent transcript and matching document excerpts are sent to Gemini.'
+          )}
         </p>
       )}
     </div>
@@ -175,31 +177,35 @@ export function ConsentGate({ onAccept }: { onAccept: () => void }): React.JSX.E
   return (
     <div className="overlay">
       <div className="modal">
-        <h2>Trước khi bật thu âm</h2>
+        <h2>{t('Before you turn on listening')}</h2>
         <p>
-          Ứng dụng sẽ nghe âm thanh phát ra từ máy này và/hoặc microphone bạn chọn, để
-          chuẩn bị gợi ý câu trả lời. <b>Chỉ cần bạn đồng ý</b> — ứng dụng không hỏi
-          và không chờ ai khác.
+          {t(
+            'The app listens to the sound playing on this computer, to the microphone you choose, or both, so it can suggest answers.'
+          )}
         </p>
         <ul className="small">
-          <li>Âm thanh được xử lý ngay trên máy. Chưa có đoạn ghi nào được lưu xuống đĩa.</li>
+          <li>{t('Audio is transcribed on this computer. No recording is saved.')}</li>
           <li>
-            Ứng dụng <b>không bao giờ phát ra tiếng</b> — không thông báo, không chuông,
-            không đọc thành tiếng. Phía bên kia không nghe thấy gì từ nó.
+            {t(
+              'Text goes to Gemini to write an answer: the question, the recent transcript and matching excerpts from your documents.'
+            )}
           </li>
-          <li>Trạng thái thu âm luôn hiện trên thanh tiêu đề, kèm thời gian đã thu.</li>
+          <li>{t('The app never makes a sound: no alerts, no chimes, no speech.')}</li>
           <li>
-            Luôn có chấm đỏ khi đang nghe, và <b>Ctrl+Shift+K</b> dừng ngay lập tức kể cả khi
-            bạn đang ở cửa sổ khác.
+            {t(
+              'A red dot and a timer are always visible while listening. {key} stops it instantly, even from another window.',
+              { key: KEYS.stop }
+            )}
           </li>
           <li>
-            Ghi âm người khác có thể cần sự đồng ý của họ, tùy nơi bạn ở và quy định nơi bạn
-            làm việc. Đó là quyết định của bạn, không phải của ứng dụng.
+            {t(
+              'Recording other people may need their consent, depending on where you live and work. That decision is yours.'
+            )}
           </li>
         </ul>
         <div className="row">
           <button className="primary" onClick={onAccept}>
-            Tôi hiểu, bật thu âm
+            {t('I understand, turn on listening')}
           </button>
         </div>
       </div>

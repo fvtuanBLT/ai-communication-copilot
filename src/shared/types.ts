@@ -1,4 +1,5 @@
 // Single source of truth for anything crossing the main <-> renderer boundary.
+import type { Lang, Msg } from './i18n.ts'
 
 export const CATEGORIES = [
   'personal-profile',
@@ -19,21 +20,21 @@ export const CATEGORIES = [
 
 export type Category = (typeof CATEGORIES)[number]
 
-export const CATEGORY_LABELS: Record<Category, string> = {
-  'personal-profile': 'Hồ sơ cá nhân',
-  experience: 'Kinh nghiệm & kỹ năng',
-  projects: 'Dự án',
-  goals: 'Mục tiêu & kế hoạch',
-  company: 'Doanh nghiệp & đối tác',
-  products: 'Sản phẩm & dịch vụ',
-  'customers-faq': 'Khách hàng & FAQ',
-  'pricing-terms': 'Bảng giá & điều khoản',
-  'domain-knowledge': 'Kiến thức chuyên môn',
-  'meeting-notes': 'Tài liệu cuộc họp',
-  'qa-samples': 'Câu hỏi & trả lời mẫu',
-  'saved-conversations': 'Hội thoại đã lưu',
-  'communication-rules': 'Quy tắc giao tiếp',
-  custom: 'Tùy chỉnh'
+export const CATEGORY_LABELS: Record<Category, Msg> = {
+  'personal-profile': 'Personal profile',
+  experience: 'Experience & skills',
+  projects: 'Projects',
+  goals: 'Goals & plans',
+  company: 'Company & partners',
+  products: 'Products & services',
+  'customers-faq': 'Customers & FAQ',
+  'pricing-terms': 'Pricing & terms',
+  'domain-knowledge': 'Domain knowledge',
+  'meeting-notes': 'Meeting notes',
+  'qa-samples': 'Sample Q&A',
+  'saved-conversations': 'Saved conversations',
+  'communication-rules': 'Communication rules',
+  custom: 'Custom'
 }
 
 export interface Usage {
@@ -109,11 +110,11 @@ export interface AskContext {
 export const ANSWER_SHAPES = ['natural', 'short', 'detailed', 'structured'] as const
 export type AnswerShape = (typeof ANSWER_SHAPES)[number]
 
-export const SHAPE_LABELS: Record<AnswerShape, string> = {
-  natural: 'Tự nhiên',
-  short: 'Ngắn',
-  detailed: 'Chi tiết',
-  structured: 'Có cấu trúc'
+export const SHAPE_LABELS: Record<AnswerShape, Msg> = {
+  natural: 'Natural',
+  short: 'Short',
+  detailed: 'Detailed',
+  structured: 'Structured'
 }
 
 export const REWRITE_IDS = [
@@ -128,15 +129,15 @@ export const REWRITE_IDS = [
 ] as const
 export type RewriteId = (typeof REWRITE_IDS)[number]
 
-export const REWRITE_LABELS: Record<RewriteId, string> = {
-  shorter: 'Ngắn hơn',
-  easier: 'Dễ nói hơn',
-  formal: 'Trang trọng hơn',
-  casual: 'Thân mật hơn',
-  direct: 'Thẳng hơn',
-  softer: 'Mềm hơn',
-  translate: 'Đổi ngôn ngữ',
-  bullets: 'Gạch đầu dòng'
+export const REWRITE_LABELS: Record<RewriteId, Msg> = {
+  shorter: 'Shorter',
+  easier: 'Easier to say',
+  formal: 'More formal',
+  casual: 'More casual',
+  direct: 'More direct',
+  softer: 'Softer',
+  translate: 'Switch language',
+  bullets: 'Bullet points'
 }
 
 /** One question and its answers, kept in a scrollable list during a session. */
@@ -186,6 +187,7 @@ export interface Settings {
   autoAnswer: boolean
   mode: string
   answerShape: AnswerShape
+  uiLanguage: Lang
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -201,7 +203,8 @@ export const DEFAULT_SETTINGS: Settings = {
   sttLanguage: 'vi',
   autoAnswer: true,
   mode: 'general',
-  answerShape: 'natural'
+  answerShape: 'natural',
+  uiLanguage: 'en'
 }
 
 export type AudioSourceKind = 'system' | 'mic'
@@ -266,7 +269,7 @@ export type SttEvent =
   | { type: 'final'; text: string; t0: number; t1: number }
   | { type: 'speech'; active: boolean }
   | { type: 'level'; rms: number; noise: number; open: number }
-  | { type: 'error'; message: string }
+  | { type: 'error'; code?: 'load' | 'transcribe'; message: string }
   | { type: 'status'; status: SttStatus }
 
 export const STT_MODELS = ['tiny', 'base', 'small'] as const
@@ -277,7 +280,8 @@ export const PUSH = {
   stt: 'push:stt',
   answer: 'push:answer',
   sttInstall: 'push:sttInstall',
-  compact: 'push:compact'
+  compact: 'push:compact',
+  updateReady: 'push:updateReady'
 } as const
 
 export interface KeyStatus {
@@ -308,5 +312,7 @@ export const IPC = {
   keySet: 'key:set',
   keyClear: 'key:clear',
   keyTest: 'key:test',
-  modelsList: 'models:list'
+  modelsList: 'models:list',
+  updateReady: 'update:ready',
+  updateInstall: 'update:install'
 } as const

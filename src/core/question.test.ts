@@ -54,8 +54,8 @@ test('"bảo" is not mistaken for the question word "bao nhiêu"', () => {
 
 test('detection explains itself', () => {
   // The reason is shown in the UI; silent magic is not debuggable mid-call.
-  assert.match(detectQuestion('Tại sao lại chọn cách đó').reason, /Từ để hỏi/)
-  assert.match(detectQuestion('Tell me about your experience').reason, /Yêu cầu trình bày/)
+  assert.match(detectQuestion('Tại sao lại chọn cách đó').reason, /Question word/)
+  assert.match(detectQuestion('Tell me about your experience').reason, /Asks for an explanation/)
 })
 
 test('short follow-ups are recognised as needing context', () => {
