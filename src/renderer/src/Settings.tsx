@@ -1,3 +1,4 @@
+import { version } from '../../../package.json'
 import { useEffect, useState } from 'react'
 import { PUSH, STT_MODELS } from '../../shared/types.ts'
 import type { KeyStatus, Settings } from '../../shared/types.ts'
@@ -98,7 +99,9 @@ export default function SettingsModal({ settings, onChange, onClose }: Props): R
     <div className="overlay" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="pane-head">
-          <h2>{t('Settings')}</h2>
+          <h2>
+            {t('Settings')} <span className="small">{version}</span>
+          </h2>
           <button onClick={onClose}>{t('Close')}</button>
         </div>
 
