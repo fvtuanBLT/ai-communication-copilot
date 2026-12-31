@@ -26,7 +26,7 @@ header {
   display: flex; align-items: center; gap: 12px;
   padding: 10px 14px; border-bottom: 1px solid var(--line); background: var(--panel);
 }
-header .mode { width: auto; padding: 4px 8px; font-size: 12px; }
+header .mode { width: auto; min-width: 0; padding: 4px 8px; font-size: 12px; }
 header .brand { font-weight: 600; white-space: nowrap; }
 header .spacer { flex: 1; }
 header .rec {
@@ -198,7 +198,7 @@ button.mini { flex: none; font-size: 11px; padding: 1px 7px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 /* ---------- answer shape: one control, four states ---------- */
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.seg { flex: none; display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .seg button {
   border: none; border-radius: 0; background: transparent; color: var(--muted);
   font-size: 12px; padding: 4px 10px;

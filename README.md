@@ -2,7 +2,7 @@
 
 A desktop copilot for live conversations. It listens to the call on your own computer, transcribes it there, notices when someone asks you a question, and shows a short answer drawn from documents you loaded, with the source. It suggests. You speak.
 
-Electron, TypeScript, React. Windows first, macOS in progress.
+Electron, TypeScript, React. Windows first, macOS experimental. [Download](https://github.com/fvtuanBLT/ai-communication-copilot/releases/latest).
 
 ![The app window](docs/app.png)
 
@@ -24,7 +24,7 @@ What leaves the computer: the question, the recent transcript and the matching e
 | Installer builds, packaged app opens and is usable | Yes | Yes, GitHub-hosted Mac |
 | Speech recognition process, spoken question to text | Yes | Yes, GitHub-hosted Mac |
 | Capturing system audio, end to end | Yes, on a real Windows 11 laptop | **No. I do not own a Mac** |
-| Auto-update from GitHub Releases | Not yet | Off. It needs an Apple Developer ID |
+| Auto-update from GitHub Releases | Yes, 0.2.0 to 0.2.1, on a GitHub-hosted machine | Off. It needs an Apple Developer ID |
 
 Electron documents system-audio loopback for macOS 14.2 and later, and the permission text and failure handling are in place. Until someone runs it on a real Mac, treat that build as experimental.
 
@@ -59,7 +59,7 @@ Then open Settings, paste a Gemini API key, test the connection, and install spe
 
 ## Releases
 
-Pushing a `v*` tag runs the tests, builds and opens the packaged app on Windows and macOS, and publishes only if all of it passes. Windows installs update themselves from there and never restart in the middle of a call.
+Pushing a `v*` tag runs the tests, builds and opens the packaged app on Windows and macOS, and publishes only if all of it passes. Windows installs update themselves from there and never restart in the middle of a call. A last job installs the previous release, lets it update itself, and checks that the user's data is still there.
 
 The builds are not code-signed, so Windows SmartScreen and macOS Gatekeeper will warn on first open.
 
