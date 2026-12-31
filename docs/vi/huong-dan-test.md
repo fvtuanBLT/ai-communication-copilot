@@ -33,12 +33,12 @@ tăng dần.
 
 ## B. Kết nối Gemini
 
-**B1.** Bấm nút **Settings** ở góc trên bên phải.
+**B1.** Bấm nút **Cài đặt** ở góc trên bên phải.
 
 **B2.** Tìm mục *Gemini API key*. Dán API key của bạn vào ô, bấm **Lưu**.
 → Phải thấy: dòng chữ *Đã lưu key (mã hóa bằng DPAPI của Windows)*.
 
-**B3.** Bấm **Test connection**.
+**B3.** Bấm **Kiểm tra kết nối**.
 → Phải thấy: *Kết nối OK — N model khả dụng* (N là một con số).
 → Và: ô Model đổi thành danh sách thả xuống.
 
@@ -59,7 +59,7 @@ và ô **Tự trả lời khi phát hiện câu hỏi** đang được tích.
 
 **B7b.** Kéo lên mục *Model dự phòng*.
 → Phải thấy: một model có chữ `flash-lite` đã được chọn sẵn (app tự chọn khi bạn bấm
-Test connection). Khi model chính quá tải hoặc hết lượt miễn phí, câu trả lời sẽ do model
+Kiểm tra kết nối). Khi model chính quá tải hoặc hết lượt miễn phí, câu trả lời sẽ do model
 này viết, và app ghi rõ điều đó.
 
 **B8.** Bấm **Đóng**.
@@ -144,7 +144,7 @@ REST API là gì?
 
 ## E. Nghe và tự trả lời
 
-**E1.** Nhìn lên đầu cửa sổ, cạnh nút Settings có một danh sách thả xuống.
+**E1.** Nhìn lên đầu cửa sổ, cạnh nút Cài đặt có một danh sách thả xuống.
 Đổi nó sang **Phỏng vấn xin việc**.
 
 **E2.** Trong khung *Đang nghe / Đã dừng* ở giữa, kiểm tra ô **Âm thanh hệ thống**
@@ -156,7 +156,7 @@ REST API là gì?
 **E4.** Để video chạy khoảng 30 giây, rồi nhìn khung *Hội thoại*.
 → Phải thấy: từng câu tiếng Việt hiện dần ra, mỗi dòng một câu.
 
-> Nếu chữ sai nhiều, vào Settings đổi *Model* từ `base` sang `small` rồi thử lại.
+> Nếu chữ sai nhiều, vào Cài đặt đổi *Model* từ `base` sang `small` rồi thử lại.
 > `small` chính xác hơn nhưng chậm hơn.
 
 **E5.** Tắt video. Tích thêm ô **Microphone**. Bấm **Dừng** rồi bấm **Bắt đầu** lại.
@@ -289,11 +289,11 @@ sổ kia. Trong ô chỉ còn: chấm đỏ, câu vừa nghe, câu hỏi (chữ 
 
 > Nếu bạn dùng micro tích hợp sẵn của laptop thì bỏ qua bước này.
 
-**H2.** Vào Settings, bấm **Xóa key**, bấm Đóng, rồi gõ một câu hỏi bất kỳ và bấm Hỏi.
-→ Phải thấy: dòng chữ đỏ *Chưa có API key. Mở Settings để thêm.*
+**H2.** Vào Cài đặt, bấm **Xóa key**, bấm Đóng, rồi gõ một câu hỏi bất kỳ và bấm Hỏi.
+→ Phải thấy: dòng chữ đỏ *Chưa có API key. Mở Cài đặt để thêm.*
 → Và: danh sách tài liệu bên trái **vẫn còn nguyên**.
 
-**H3.** Vào Settings dán lại key.
+**H3.** Vào Cài đặt dán lại key.
 
 **H4.** **Bỏ tích** ô *Tự nghe khi mở app*. Đóng hẳn ứng dụng rồi mở lại.
 → Phải thấy: ô góc phải màu **xám**, ghi *Không thu âm*. Ứng dụng im lặng cho đến khi

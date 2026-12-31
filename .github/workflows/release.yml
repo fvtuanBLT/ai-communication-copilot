@@ -1,0 +1,35 @@
+# Push a tag such as v0.2.0: both platforms are tested and built, and only if
+# everything passes is the release published. Installed Windows apps pick it up
+# through latest.yml.
+name: Release
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag must match package.json
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - uses: actions/download-artifact@v8
+        with:
+          path: artifacts
+      - name: Publish
+        run: |
+          mapfile -t files < <(find artifacts -type f \( -name '*.exe' -o -name '*.exe.blockmap' -o -name '*.dmg' -o -name 'latest.yml' \))
+          printf '%s\n' "${files[@]}"
+          test "${#files[@]}" -ge 5
+          gh release create "$GITHUB_REF_NAME" "${files[@]}" --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

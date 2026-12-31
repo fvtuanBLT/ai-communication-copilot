@@ -1,6 +1,6 @@
 # AI Communication Copilot
 
-A local Windows desktop app that listens to system audio and microphone, transcribes
+A local desktop app (Windows, macOS experimental) that listens to system audio and microphone, transcribes
 speech, and suggests what the user should say next — grounded in documents the user
 loaded. It suggests. The user speaks.
 
@@ -9,7 +9,7 @@ meetings, language practice. Same core, different mode config.
 
 Not a chatbot. Not interview-only. Not a cloud service.
 
-Full original spec (Vietnamese): `text.txt`. This file wins on any conflict.
+Current work: `specs/`. This file wins on any conflict.
 
 ---
 
@@ -103,6 +103,8 @@ Four environment facts that cost time if forgotten:
 - Node's strip-only TypeScript (how `npm run check` runs `.ts` with no build
   step) rejects **parameter properties** (`constructor(private x: T)`), enums,
   and namespaces. Use plain fields.
+- Automated runs must set `COPILOT_USER_DATA` to a throwaway folder, or they open
+  the user's real documents and settings.
 - Editor terminals (VS Code, Claude Code) export `ELECTRON_RUN_AS_NODE=1`, which
   makes `electron.exe` boot as plain Node and `app` come back undefined.
   `electron.vite.config.ts` deletes it; any new launch path must too.
@@ -428,8 +430,9 @@ does not. Not being on a shared screen is the user's call.
 (AGPL-3.0) were studied for UX patterns. Copying their code would relicense this
 project. Only MIT/Apache code may be copied, with attribution.
 
-UI language Vietnamese and English, with other languages easy to add — output language
-is per-mode configurable.
+UI text: English in the code, Vietnamese in `src/shared/i18n.ts`. `t()` only accepts keys
+of that table, so a missing translation fails the type check. Prompts and question word
+lists are behaviour, not UI text, and are not translated.
 
 No decorative animation. The UI must never freeze during capture, indexing, or an API
 call — all three run off the render thread.

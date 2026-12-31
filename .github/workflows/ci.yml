@@ -1,0 +1,74 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, app: 'dist/win-unpacked/AI Communication Copilot.exe', installer: 'dist/*.exe' }
+          - { os: macos-latest, app: 'dist/mac-arm64/AI Communication Copilot.app/Contents/MacOS/AI Communication Copilot', installer: 'dist/*.dmg' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run check
+
+      - name: Build the installers
+        run: npm run package
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Use the packaged app
+        run: npm run smoke -- "${{ matrix.app }}"
+        env:
+          SMOKE_SHOT: ${{ runner.temp }}/smoke-${{ runner.os }}.png
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Synthesise a spoken question
+        run: |
+          pip install -q faster-whisper numpy
+          if [ "$RUNNER_OS" = macOS ]; then
+            say -o speech.wav --data-format=LEI16@16000 "$TEXT"
+          else
+            powershell -NoProfile -Command "Add-Type -AssemblyName System.Speech; \$s = New-Object System.Speech.Synthesis.SpeechSynthesizer; \$f = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, 'Sixteen', 'Mono'); \$s.SetOutputToWaveFile('speech.wav', \$f); \$s.Speak(\$env:TEXT); \$s.Dispose()"
+          fi
+        env:
+          TEXT: Can you tell me about a project you built last year?
+      - name: Recognise it
+        run: python scripts/stt_smoke.py speech.wav project built
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: ${{ runner.os }}
+          path: |
+            ${{ matrix.installer }}
+            dist/*.blockmap
+            dist/latest.yml
+            ${{ runner.temp }}/smoke-*.png
+          if-no-files-found: warn
+          retention-days: 7

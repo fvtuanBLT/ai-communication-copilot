@@ -7,7 +7,7 @@ Có ba cách. Cách 1 là cách bạn nên dùng hằng ngày.
 ## Cách 1 — Cài đặt như một phần mềm bình thường (nên dùng)
 
 1. Mở thư mục `dist` trong thư mục dự án.
-2. Bấm đúp vào **`AI Communication Copilot Setup 0.1.0.exe`**.
+2. Bấm đúp vào **`AI-Communication-Copilot-0.2.0-win-x64.exe`**.
 3. Windows có thể hiện cảnh báo *"Windows protected your PC"* — đây là vì phần mềm
    chưa mua chứng chỉ ký số, không phải vì nó nguy hiểm. Bấm **More info** →
    **Run anyway**.
@@ -32,7 +32,7 @@ Chỉ dùng khi đang sửa code. Mở **PowerShell** (không phải terminal tr
 rồi:
 
 ```powershell
-cd "E:\Desktop-cu\AI COMMUNICATION COPILOT"
+cd <thư mục dự án>
 npm run dev
 ```
 

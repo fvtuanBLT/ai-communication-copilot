@@ -13,3 +13,8 @@ dist/
 *.db-shm
 __pycache__/
 *.log
+
+# Local tooling
+/.claude/
+/.specify/
+/speech.wav
